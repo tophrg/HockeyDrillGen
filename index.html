@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personalized Hockey Drill Generator</title>
+<style>
+  :root {
+    --bg: #0e1420;
+    --panel: #18202f;
+    --panel-2: #1f2937;
+    --ice: #eaf4fb;
+    --accent: #4da3ff;
+    --accent-2: #ffb347;
+    --text: #e8edf4;
+    --muted: #9fb0c3;
+    --border: #2c3a4f;
+    --good: #5dd39e;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    padding: 28px 16px 12px;
+  }
+  header h1 { font-size: 1.7rem; letter-spacing: 0.3px; }
+  header h1 .puck { color: var(--accent); }
+  header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  fieldset {
+    border: none;
+    margin-bottom: 18px;
+  }
+  legend {
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    position: relative;
+  }
+  .chip input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+  }
+  .chip label, .chip span.lbl {
+    display: inline-block;
+    padding: 8px 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .chip input:checked + label {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b1220;
+    font-weight: 600;
+  }
+  .chip input:focus-visible + label {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+  }
+  .equip-note { color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
+  .gen-row { text-align: center; margin-top: 6px; }
+  button.generate {
+    background: linear-gradient(135deg, var(--accent), #2f7fe0);
+    color: #071220;
+    border: none;
+    font-size: 1.05rem;
+    font-weight: 700;
+    padding: 13px 34px;
+    border-radius: 999px;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+  button.generate:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(77,163,255,0.35); }
+  button.generate:active { transform: translateY(0); }
+  #plan { display: none; }
+  #plan.visible { display: block; }
+  .plan-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .plan-header h2 { font-size: 1.25rem; }
+  .plan-meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+  .plan-meta strong { color: var(--text); font-weight: 600; }
+  .drill {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .drill.warmup { border-left-color: var(--good); }
+  .drill.cooldown { border-left-color: var(--muted); }
+  .drill.finisher { border-left-color: var(--accent-2); }
+  .drill-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .drill-top h3 { font-size: 1.02rem; }
+  .drill-time {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .drill-tags { margin: 6px 0 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 7px;
+  }
+  .drill-desc { font-size: 0.92rem; color: var(--text); }
+  .drill-coach { font-size: 0.85rem; color: var(--accent-2); margin-top: 8px; }
+  .drill-coach::before { content: "Coach's tip: "; font-weight: 700; }
+  .empty-msg { color: var(--muted); text-align: center; padding: 12px; }
+  .regen-row { text-align: center; margin-top: 14px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .regen-row button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+  .regen-row button:hover { border-color: var(--accent); color: var(--accent); }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 12px 16px 28px; }
+  @media print {
+    body { background: #fff; color: #111; }
+    .card:first-of-type, .gen-row, .regen-row, footer, header p { display: none; }
+    .card, .drill { background: #fff; color: #111; border-color: #bbb; }
+    .drill-desc, .plan-header h2, .drill-top h3 { color: #111; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="puck">&#127954;</span> Personalized Hockey Drill Generator</h1>
+  <p>Tell us about today's session and get a custom practice plan.</p>
+</header>
+
+<main>
+  <form class="card" id="setup" onsubmit="return false;">
+
+    <fieldset>
+      <legend>Age Group</legend>
+      <div class="chip-row" id="age"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Current Level</legend>
+      <div class="chip-row" id="level"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Primary Focus</legend>
+      <div class="chip-row" id="focus"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Practice Length</legend>
+      <div class="chip-row" id="length"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Available Space</legend>
+      <div class="chip-row" id="space"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Energy Today</legend>
+      <div class="chip-row" id="energy"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Equipment &amp; Options</legend>
+      <div class="chip-row" id="equipment"></div>
+      <p class="equip-note">Pick everything you have available — drills are matched to your gear. Ball vs. puck tailors the coaching tips.</p>
+    </fieldset>
+
+    <div class="gen-row">
+      <button type="button" class="generate" id="go">Generate My Practice Plan</button>
+    </div>
+  </form>
+
+  <section class="card" id="plan" aria-live="polite">
+    <div class="plan-header">
+      <h2 id="plan-title">Your Practice Plan</h2>
+    </div>
+    <p class="plan-meta" id="plan-meta"></p>
+    <div id="drill-list"></div>
+    <div class="regen-row">
+      <button type="button" id="shuffle">&#8635; Shuffle Drills</button>
+      <button type="button" id="print">&#128424; Print Plan</button>
+    </div>
+  </section>
+</main>
+
+<footer>Built for players and parents — no accounts, no tracking, works offline.</footer>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------
+ * Option definitions
+ * --------------------------------------------------------------- */
+const OPTIONS = {
+  age: {
+    type: "radio",
+    items: [
+      { id: "u7",    label: "U7 (5–6)" },
+      { id: "u9",    label: "U9 (7–8)" },
+      { id: "u11",   label: "U11 (9–10)" },
+      { id: "u13",   label: "U13 (11–12)" },
+      { id: "u15",   label: "U15 (13–14)" },
+      { id: "u18",   label: "U18 (15–17)" },
+      { id: "adult", label: "Adult" }
+    ],
+    default: "u11"
+  },
+  level: {
+    type: "radio",
+    items: [
+      { id: "beginner",     label: "Beginner" },
+      { id: "intermediate", label: "Intermediate" },
+      { id: "advanced",     label: "Advanced" },
+      { id: "elite",        label: "Elite / Competitive" }
+    ],
+    default: "intermediate"
+  },
+  focus: {
+    type: "radio",
+    items: [
+      { id: "stickhandling", label: "Stickhandling" },
+      { id: "shooting",      label: "Shooting" },
+      { id: "passing",       label: "Passing" },
+      { id: "agility",       label: "Footwork & Agility" },
+      { id: "allround",      label: "All-Around" }
+    ],
+    default: "allround"
+  },
+  length: {
+    type: "radio",
+    items: [
+      { id: "15", label: "15 min" },
+      { id: "30", label: "30 min" },
+      { id: "45", label: "45 min" },
+      { id: "60", label: "60 min" },
+      { id: "90", label: "90 min" }
+    ],
+    default: "30"
+  },
+  space: {
+    type: "radio",
+    items: [
+      { id: "small",  label: "Small (driveway / garage)" },
+      { id: "medium", label: "Medium (yard / sport court)" },
+      { id: "large",  label: "Large (rink / full court)" }
+    ],
+    default: "small"
+  },
+  energy: {
+    type: "radio",
+    items: [
+      { id: "low",  label: "Low — take it easy" },
+      { id: "med",  label: "Medium — steady work" },
+      { id: "high", label: "High — bring it on" }
+    ],
+    default: "med"
+  },
+  equipment: {
+    type: "mixed",
+    items: [
+      { id: "stickwork",  label: "Stick Work", kind: "check", checked: true },
+      { id: "ball",       label: "Ball", kind: "radio", group: "object", checked: true },
+      { id: "puck",       label: "Puck", kind: "radio", group: "object" },
+      { id: "cones",      label: "Cones", kind: "check", checked: true },
+      { id: "net",        label: "Net", kind: "radio", group: "target" },
+      { id: "rebounder",  label: "Rebounder", kind: "radio", group: "target" },
+      { id: "notarget",   label: "No Net / Rebounder", kind: "radio", group: "target", checked: true }
+    ]
+  }
+};
+
+/* ---------------------------------------------------------------
+ * Drill library
+ *
+ * focus:  stickhandling | shooting | passing | agility
+ * space:  minimum space needed (small fits everywhere)
+ * needs:  equipment required (any of: stickwork, cones, net, rebounder, target)
+ *         "target" means net OR rebounder works
+ * intensity: 1 (light) – 3 (max effort)
+ * minLevel:  0 beginner, 1 intermediate, 2 advanced, 3 elite
+ * role:   warmup | main | finisher | cooldown
+ * --------------------------------------------------------------- */
+const DRILLS = [
+  /* ---- Warm-ups ---- */
+  { name: "Loose Hands Dribble", role: "warmup", focus: "stickhandling", space: "small",
+    needs: ["stickwork"], intensity: 1, minLevel: 0,
+    desc: "Soft, rhythmic dribbles directly in front of you. Keep your top hand loose and roll your wrists — the OBJECT should barely leave the blade.",
+    tip: "Eyes up for the last 30 seconds. If you can dribble while reading a sign across the room, you're doing it right." },
+  { name: "Dynamic Skater Warm-up", role: "warmup", focus: "agility", space: "small",
+    needs: [], intensity: 1, minLevel: 0,
+    desc: "30s each: high knees, butt kicks, side lunges, arm circles, and slow squats. Get the hips and ankles moving like a skating stride.",
+    tip: "Warm muscles learn faster. Never skip this — even pros don't." },
+  { name: "Figure-8 Wake-up", role: "warmup", focus: "stickhandling", space: "small",
+    needs: ["stickwork", "cones"], intensity: 1, minLevel: 0,
+    desc: "Two cones about a stick-length apart. Weave the OBJECT in slow figure-8s, switching direction every 5 loops.",
+    tip: "Slow is smooth, smooth is fast. Speed comes later in the session." },
+  { name: "Pass & Follow Wall Taps", role: "warmup", focus: "passing", space: "small",
+    needs: ["stickwork"], intensity: 1, minLevel: 0,
+    desc: "Easy passes against a wall, rebounder, or with a partner. Receive on the blade, cushion it, and return in one motion.",
+    tip: "Point the follow-through at your target every single time." },
+
+  /* ---- Stickhandling mains ---- */
+  { name: "Triangle Dribble", role: "main", focus: "stickhandling", space: "small",
+    needs: ["stickwork", "cones"], intensity: 2, minLevel: 0,
+    desc: "Three cones in a triangle, two stick-lengths apart. Move the OBJECT around the outside, then through the middle in figure-8 patterns. Switch direction each round.",
+    tip: "Push the OBJECT with the backhand as confidently as the forehand." },
+  { name: "Toe Drag Ladder", role: "main", focus: "stickhandling", space: "small",
+    needs: ["stickwork", "cones"], intensity: 2, minLevel: 1,
+    desc: "Line up 4–6 cones in a row. Approach each cone and pull the OBJECT across your body with a toe drag, alternating sides down the line.",
+    tip: "Sell the fake — shift your shoulders like you're really going that way." },
+  { name: "Around-the-World", role: "main", focus: "stickhandling", space: "small",
+    needs: ["stickwork"], intensity: 2, minLevel: 1,
+    desc: "Move the OBJECT in a full circle around your body — front, side, behind, and back — without stopping. Go both directions.",
+    tip: "The behind-the-back touch is one-handed. Choke up on the stick if you need to." },
+  { name: "Stationary Quick Hands", role: "main", focus: "stickhandling", space: "small",
+    needs: ["stickwork"], intensity: 3, minLevel: 0,
+    desc: "Max-speed narrow dribble for 30s, rest 15s, then max-speed wide dribble for 30s. Repeat. Count your touches and beat your score each round.",
+    tip: "Fast hands come from a loose grip, not a tight one." },
+  { name: "Obstacle Course Weave", role: "main", focus: "stickhandling", space: "medium",
+    needs: ["stickwork", "cones"], intensity: 2, minLevel: 0,
+    desc: "Scatter 5–8 cones across your space. Weave through the full course keeping the OBJECT under control, then loop back. Time each lap.",
+    tip: "Head up between cones — glance down only at the moment you touch the OBJECT." },
+  { name: "One-Hand Control Circuit", role: "main", focus: "stickhandling", space: "small",
+    needs: ["stickwork"], intensity: 2, minLevel: 2,
+    desc: "Top-hand-only dribbles: 20 in front, 20 on the forehand side, 20 pulling the OBJECT back from full reach. Then repeat at game speed.",
+    tip: "This builds the strength for protecting the OBJECT with one arm out." },
+  { name: "Attack Triangle Deke Series", role: "main", focus: "stickhandling", space: "medium",
+    needs: ["stickwork", "cones"], intensity: 3, minLevel: 2,
+    desc: "One cone is the 'defender.' Approach with speed and execute a different deke each rep: toe drag, fake shot, between-the-legs, slip-through. 3 reps per move.",
+    tip: "Change speed as you make the move — slow-to-fast beats defenders more than the move itself." },
+
+  /* ---- Shooting mains ---- */
+  { name: "Corners Challenge", role: "main", focus: "shooting", space: "small",
+    needs: ["stickwork", "net"], intensity: 2, minLevel: 0,
+    desc: "Pick a corner of the net and take 10 wrist shots at it. Rotate through all four corners. Score yourself out of 40.",
+    tip: "Look at the corner, not the OBJECT, as you release." },
+  { name: "Quick Release Reps", role: "main", focus: "shooting", space: "small",
+    needs: ["stickwork", "target"], intensity: 3, minLevel: 1,
+    desc: "Line up 5 OBJECTs. Shoot all 5 as fast as you can with good form — no double touches. Rest, reset, repeat.",
+    tip: "In games you get half a second. Train the catch-and-shoot, not the wind-up." },
+  { name: "Walk-in Wrister", role: "main", focus: "shooting", space: "medium",
+    needs: ["stickwork", "net"], intensity: 2, minLevel: 0,
+    desc: "Start 5 big steps from the net. Stickhandle in, pick a corner, and shoot in stride. Alternate forehand and backhand approaches.",
+    tip: "Shoot off the correct foot: weight transfers from back leg to front as you release." },
+  { name: "One-Timer Setup", role: "main", focus: "shooting", space: "medium",
+    needs: ["stickwork", "rebounder"], intensity: 3, minLevel: 2,
+    desc: "Pass into the rebounder, position your feet as it returns, and one-time the shot. Start slow and build to full speed.",
+    tip: "It's a timing drill first, a power drill second. Meet the OBJECT, don't chase it." },
+  { name: "Backhand Builder", role: "main", focus: "shooting", space: "small",
+    needs: ["stickwork", "net"], intensity: 2, minLevel: 1,
+    desc: "20 backhand shots: 10 low to the far pad corner, 10 roofed short-side. Cradle the OBJECT to the heel before rolling it to the toe.",
+    tip: "A good backhand is the most underrated goal-scoring tool at every level." },
+  { name: "Shot Fake & Finish", role: "main", focus: "shooting", space: "medium",
+    needs: ["stickwork", "net", "cones"], intensity: 3, minLevel: 2,
+    desc: "Cone at the top of your shooting area. Approach, sell a full shot fake at the cone, side-step, and finish to the open corner.",
+    tip: "The fake needs everything — eyes, shoulders, and a real downward stick motion." },
+
+  /* ---- Passing mains ---- */
+  { name: "Rebounder Rapid Fire", role: "main", focus: "passing", space: "small",
+    needs: ["stickwork", "rebounder"], intensity: 2, minLevel: 0,
+    desc: "Firm passes into the rebounder: 20 forehand, 20 backhand, 20 alternating one-touch. Keep your feet moving between reps.",
+    tip: "Receive with a soft blade angled slightly over the OBJECT so it doesn't bounce." },
+  { name: "Moving Target Passing", role: "main", focus: "passing", space: "medium",
+    needs: ["stickwork", "cones"], intensity: 2, minLevel: 1,
+    desc: "Set two cones as a 'gate' target. Pass through the gate from different angles and distances. Shrink the gate as you improve.",
+    tip: "Accuracy first, then pace. A hard pass through nobody helps no one." },
+  { name: "Give-and-Go Loop", role: "main", focus: "passing", space: "medium",
+    needs: ["stickwork", "rebounder", "cones"], intensity: 3, minLevel: 1,
+    desc: "Pass into the rebounder, sprint around a cone while it returns, collect, and attack. That's a real give-and-go against a wall.",
+    tip: "Call for the pass out loud even alone — it builds the habit." },
+  { name: "Saucer Pass Practice", role: "main", focus: "passing", space: "medium",
+    needs: ["stickwork"], intensity: 2, minLevel: 2,
+    desc: "Lay your stick (or a line of cones) on the ground as an obstacle. Saucer the OBJECT over it, landing flat within a stick-length past it.",
+    tip: "Slide the OBJECT from heel to toe and follow low — height comes from the blade, not lifting your hands." },
+  { name: "First-Touch Control", role: "main", focus: "passing", space: "small",
+    needs: ["stickwork", "rebounder"], intensity: 2, minLevel: 0,
+    desc: "Hard pass into the rebounder, then control the return dead within one blade-length. 20 reps forehand, 20 backhand.",
+    tip: "Great first touch means the OBJECT is ready to shoot or pass immediately — never bobbling." },
+
+  /* ---- Agility / footwork mains ---- */
+  { name: "Cone Shuffle Box", role: "main", focus: "agility", space: "small",
+    needs: ["cones"], intensity: 2, minLevel: 0,
+    desc: "Four cones in a square. Shuffle side-to-side, sprint forward, backpedal, and repeat around the box. 30s on, 15s rest.",
+    tip: "Stay low in hockey stance the whole way around — pretend the ceiling is at your chin." },
+  { name: "5-10-5 Pro Agility", role: "main", focus: "agility", space: "medium",
+    needs: ["cones"], intensity: 3, minLevel: 1,
+    desc: "Three cones in a line, 5 paces apart. Sprint right 5, back left 10, back right 5. Time every rep and chase your best.",
+    tip: "Plant hard and low on the outside foot to change direction — just like a tight turn on skates." },
+  { name: "Crossover Steps", role: "main", focus: "agility", space: "small",
+    needs: [], intensity: 2, minLevel: 0,
+    desc: "Move laterally along a line by crossing one foot over the other, staying in a low stance. Go both directions, then add the stick and OBJECT.",
+    tip: "This is dry-land crossover training — knees bent, chest up." },
+  { name: "Mirror Reaction Drill", role: "main", focus: "agility", space: "small",
+    needs: [], intensity: 3, minLevel: 1,
+    desc: "A partner (or a shouted callout list) calls directions: left, right, forward, back, drop. React instantly for 20s bursts.",
+    tip: "First step quickness wins races to loose OBJECTs. Explode on the first step." },
+  { name: "Stickhandle & Sprint Combo", role: "main", focus: "agility", space: "medium",
+    needs: ["stickwork", "cones"], intensity: 3, minLevel: 1,
+    desc: "Dribble tight through 3 cones, then sprint with the OBJECT to a far cone, tight turn, and come back. Control changes to speed and back again.",
+    tip: "Push the OBJECT ahead into space when you sprint — don't dribble at top speed." },
+
+  /* ---- Finishers ---- */
+  { name: "Beat the Clock", role: "finisher", focus: "shooting", space: "small",
+    needs: ["stickwork", "target"], intensity: 3, minLevel: 0,
+    desc: "60 seconds: how many controlled shots can you land on target? Every shot must start from a moving dribble. Beat last session's number.",
+    tip: "Write your score down. Progress you can see is progress that sticks." },
+  { name: "Gauntlet Lap", role: "finisher", focus: "stickhandling", space: "medium",
+    needs: ["stickwork", "cones"], intensity: 3, minLevel: 0,
+    desc: "One full-effort lap of every cone in your space, finishing with your best move. Three attempts — make the last one your fastest.",
+    tip: "End every practice at game speed so game speed feels normal." },
+  { name: "Pressure Free Throws", role: "finisher", focus: "shooting", space: "small",
+    needs: ["stickwork", "net"], intensity: 2, minLevel: 0,
+    desc: "You need 5 'money shots' in a row to end practice — pick your spot and call it before each shot. Miss and the count resets.",
+    tip: "This trains calm under pressure. Breathe, pick the spot, trust the rep." },
+  { name: "Hands on Fire", role: "finisher", focus: "stickhandling", space: "small",
+    needs: ["stickwork"], intensity: 3, minLevel: 0,
+    desc: "Three 20-second max-speed dribble bursts — narrow, wide, and around-the-body — with 10s rest between. Empty the tank.",
+    tip: "The last 5 seconds of each burst is where hands actually get faster." },
+
+  /* ---- Cooldown ---- */
+  { name: "Soft Hands Cooldown & Stretch", role: "cooldown", focus: "stickhandling", space: "small",
+    needs: [], intensity: 1, minLevel: 0,
+    desc: "2 minutes of slow, silky dribbles with eyes up, then stretch: quads, hamstrings, hips, groin, and wrists. Hold each stretch 20s.",
+    tip: "Think about the best rep you had today while you stretch — end on a win." }
+];
+
+/* ---------------------------------------------------------------
+ * Form rendering
+ * --------------------------------------------------------------- */
+function renderOptions() {
+  for (const [key, cfg] of Object.entries(OPTIONS)) {
+    const row = document.getElementById(key);
+    cfg.items.forEach(item => {
+      const kind = cfg.type === "mixed" ? item.kind : cfg.type;
+      const inputType = kind === "check" ? "checkbox" : "radio";
+      const name = item.group ? `grp-${item.group}` : (inputType === "radio" ? `grp-${key}` : `chk-${item.id}`);
+      const wrap = document.createElement("div");
+      wrap.className = "chip";
+      const input = document.createElement("input");
+      input.type = inputType;
+      input.name = name;
+      input.id = `opt-${item.id}`;
+      input.value = item.id;
+      if (cfg.default === item.id || item.checked) input.checked = true;
+      const label = document.createElement("label");
+      label.htmlFor = input.id;
+      label.textContent = item.label;
+      wrap.append(input, label);
+      row.append(wrap);
+    });
+  }
+}
+
+function readForm() {
+  const radio = key => document.querySelector(`input[name="grp-${key}"]:checked`)?.value;
+  return {
+    age: radio("age"),
+    level: radio("level"),
+    focus: radio("focus"),
+    length: parseInt(radio("length"), 10),
+    space: radio("space"),
+    energy: radio("energy"),
+    stickwork: document.getElementById("opt-stickwork").checked,
+    cones: document.getElementById("opt-cones").checked,
+    object: radio("object"),          // ball | puck
+    target: radio("target")           // net | rebounder | notarget
+  };
+}
+
+/* ---------------------------------------------------------------
+ * Generator
+ * --------------------------------------------------------------- */
+const LEVEL_RANK = { beginner: 0, intermediate: 1, advanced: 2, elite: 3 };
+const SPACE_RANK = { small: 0, medium: 1, large: 2 };
+const YOUNG_AGES = new Set(["u7", "u9"]);
+
+function hasEquipment(drill, s) {
+  return drill.needs.every(need => {
+    if (need === "stickwork") return s.stickwork;
+    if (need === "cones") return s.cones;
+    if (need === "net") return s.target === "net";
+    if (need === "rebounder") return s.target === "rebounder";
+    if (need === "target") return s.target === "net" || s.target === "rebounder";
+    return true;
+  });
+}
+
+function eligible(drill, s) {
+  if (SPACE_RANK[drill.space] > SPACE_RANK[s.space]) return false;
+  if (!hasEquipment(drill, s)) return false;
+  // Let players reach one level above their own, but keep elite drills away from beginners.
+  if (drill.minLevel > LEVEL_RANK[s.level] + (LEVEL_RANK[s.level] >= 1 ? 1 : 0)) return false;
+  // Young kids skip max-intensity drills unless energy is high.
+  if (YOUNG_AGES.has(s.age) && drill.intensity === 3 && s.energy !== "high") return false;
+  // Low energy day: skip the max-effort stuff entirely.
+  if (s.energy === "low" && drill.intensity === 3) return false;
+  return true;
+}
+
+function scoreDrill(drill, s) {
+  let score = Math.random() * 2; // variety between generations
+  if (s.focus !== "allround" && drill.focus === s.focus) score += 6;
+  if (s.focus === "allround") score += 2;
+  const targetIntensity = { low: 1, med: 2, high: 3 }[s.energy];
+  score += 2 - Math.abs(drill.intensity - targetIntensity);
+  if (drill.minLevel === LEVEL_RANK[s.level]) score += 1.5; // right at their level
+  return score;
+}
+
+function pickDrills(pool, count, s, usedNames) {
+  return pool
+    .filter(d => !usedNames.has(d.name))
+    .map(d => ({ d, score: scoreDrill(d, s) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, count)
+    .map(x => { usedNames.add(x.d.name); return x.d; });
+}
+
+function buildPlan(s) {
+  const pool = DRILLS.filter(d => eligible(d, s));
+  const used = new Set();
+
+  // Time budget: warm-up and cooldown scale with session length.
+  const warmupTime = s.length <= 15 ? 3 : s.length <= 30 ? 5 : s.length <= 60 ? 8 : 10;
+  const cooldownTime = s.length <= 15 ? 2 : s.length <= 45 ? 4 : 5;
+  const finisherTime = s.length <= 15 ? 3 : 5;
+  let mainTime = s.length - warmupTime - cooldownTime - finisherTime;
+
+  // Main drill blocks: young kids and low energy get shorter, more varied blocks.
+  const blockLen = YOUNG_AGES.has(s.age) || s.energy === "low" ? 6 : 8;
+  const mainCount = Math.max(1, Math.round(mainTime / blockLen));
+
+  const warmups = pickDrills(pool.filter(d => d.role === "warmup"), s.length >= 45 ? 2 : 1, s, used);
+  const finishers = pickDrills(pool.filter(d => d.role === "finisher"), 1, s, used);
+  // Any phase that has no eligible drill donates its minutes to the main block.
+  if (!warmups.length) mainTime += warmupTime;
+  if (!finishers.length) mainTime += finisherTime;
+
+  const plan = [];
+  const perWarmup = warmups.length ? Math.floor(warmupTime / warmups.length) : 0;
+  warmups.forEach(d => plan.push({ ...d, minutes: perWarmup, phase: "warmup" }));
+
+  const mains = pickDrills(pool.filter(d => d.role === "main"), mainCount, s, used);
+  if (mains.length) {
+    const per = Math.floor(mainTime / mains.length);
+    let extra = mainTime - per * mains.length;
+    mains.forEach(d => {
+      const bonus = extra > 0 ? 1 : 0;
+      extra -= bonus;
+      plan.push({ ...d, minutes: per + bonus, phase: "main" });
+    });
+  }
+
+  finishers.forEach(d => plan.push({ ...d, minutes: finisherTime, phase: "finisher" }));
+
+  const cooldowns = DRILLS.filter(d => d.role === "cooldown");
+  plan.push({ ...cooldowns[0], minutes: cooldownTime, phase: "cooldown" });
+
+  return plan;
+}
+
+/* ---------------------------------------------------------------
+ * Rendering the plan
+ * --------------------------------------------------------------- */
+const PHASE_LABEL = { warmup: "Warm-up", main: "Main Drill", finisher: "Finisher", cooldown: "Cooldown" };
+const FOCUS_LABEL = { stickhandling: "Stickhandling", shooting: "Shooting", passing: "Passing", agility: "Agility", allround: "All-Around" };
+const INTENSITY_LABEL = { 1: "Light", 2: "Moderate", 3: "High Intensity" };
+
+function personalize(text, s) {
+  const obj = s.object === "puck" ? "puck" : "ball";
+  return text.replaceAll("OBJECTs", obj + "s").replaceAll("OBJECT", obj);
+}
+
+function labelFor(key, id) {
+  const item = OPTIONS[key].items.find(i => i.id === id || i.id === String(id));
+  return item ? item.label : id;
+}
+
+function renderPlan(s, plan) {
+  const list = document.getElementById("drill-list");
+  list.innerHTML = "";
+
+  const meta = document.getElementById("plan-meta");
+  const gear = [
+    s.stickwork ? "stick work" : null,
+    s.object,
+    s.cones ? "cones" : null,
+    s.target !== "notarget" ? s.target : null
+  ].filter(Boolean).join(", ");
+  meta.innerHTML =
+    `<strong>${labelFor("age", s.age)}</strong> · ${labelFor("level", s.level)} · ` +
+    `Focus: <strong>${FOCUS_LABEL[s.focus]}</strong> · ${s.length} minutes · ` +
+    `${labelFor("space", s.space)} · Energy: ${labelFor("energy", s.energy)} · Gear: ${gear}`;
+
+  if (plan.filter(p => p.phase === "main").length === 0) {
+    const msg = document.createElement("p");
+    msg.className = "empty-msg";
+    msg.textContent = "Not many drills match that combination — try enabling Stick Work or Cones, or choose a bigger space.";
+    list.append(msg);
+  }
+
+  plan.forEach(item => {
+    if (!item.minutes) return;
+    const card = document.createElement("div");
+    card.className = `drill ${item.phase}`;
+    card.innerHTML = `
+      <div class="drill-top">
+        <h3>${item.name}</h3>
+        <span class="drill-time">${item.minutes} min</span>
+      </div>
+      <div class="drill-tags">
+        <span class="tag">${PHASE_LABEL[item.phase]}</span>
+        <span class="tag">${FOCUS_LABEL[item.focus]}</span>
+        <span class="tag">${INTENSITY_LABEL[item.intensity]}</span>
+      </div>
+      <p class="drill-desc">${personalize(item.desc, s)}</p>
+      <p class="drill-coach">${personalize(item.tip, s)}</p>`;
+    list.append(card);
+  });
+
+  const planEl = document.getElementById("plan");
+  planEl.classList.add("visible");
+  planEl.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------------------------------------------------------------
+ * Wire-up
+ * --------------------------------------------------------------- */
+function generate() {
+  const s = readForm();
+  renderPlan(s, buildPlan(s));
+}
+
+renderOptions();
+document.getElementById("go").addEventListener("click", generate);
+document.getElementById("shuffle").addEventListener("click", generate);
+document.getElementById("print").addEventListener("click", () => window.print());
+</script>
+</body>
+</html>
