@@ -346,10 +346,10 @@ const DRILLS = [
     tip: "Point the follow-through at your target every single time." },
 
   /* ---- Stickhandling mains ---- */
-    { name: "Soft Hands", role: "main", focus: "stickhandling", space: "small",
+  { name: "Soft Hands", role: "main", focus: "stickhandling", space: "small",
     needs: ["stickwork", "cones"], intensity: 1, minLevel: 0,
-    desc: "100 puck touches around obstacles. Switch directions each round.",
-    tip: "Push the puck using soft hands only. Remember to keep eyes up." },
+    desc: "100 OBJECT touches around obstacles. Switch directions each round.",
+    tip: "Push the OBJECT using soft hands only. Remember to keep eyes up." },
   { name: "Triangle Dribble", role: "main", focus: "stickhandling", space: "small",
     needs: ["stickwork", "cones"], intensity: 2, minLevel: 0,
     desc: "Three cones in a triangle, two stick-lengths apart. Move the OBJECT around the outside, then through the middle in figure-8 patterns. Switch direction each round.",
@@ -428,10 +428,10 @@ const DRILLS = [
     tip: "Great first touch means the OBJECT is ready to shoot or pass immediately — never bobbling." },
 
   /* ---- Agility / footwork mains ---- */
-    { name: "Three in One", role: "main", focus: "agility", space: "small",
+  { name: "Three in One", role: "main", focus: "agility", space: "small",
     needs: ["cones"], intensity: 2, minLevel: 0,
-    desc: "3x30 second lateral bounds (stick the landing each rep), then 3x20 secnd single-leg balance (eyes forward, slight kneel bend), the 3x10 secodn explosive forward starts).",
-    tip: "Stay low in hockey stance the whole way around — pretend the ceiling is at your chin." },
+    desc: "3x30 second lateral bounds (stick the landing each rep), then 3x20 second single-leg balance (eyes forward, slight knee bend), then 3x10 second explosive forward starts.",
+    tip: "Quality over speed — a stuck landing and a clean first step beat sloppy fast reps." },
   { name: "Cone Shuffle Box", role: "main", focus: "agility", space: "small",
     needs: ["cones"], intensity: 2, minLevel: 0,
     desc: "Four cones in a square. Shuffle side-to-side, sprint forward, backpedal, and repeat around the box. 30s on, 15s rest.",
@@ -530,7 +530,7 @@ function readForm() {
  * --------------------------------------------------------------- */
 const LEVEL_RANK = { beginner: 0, intermediate: 1, advanced: 2, elite: 3 };
 const SPACE_RANK = { small: 0, medium: 1, large: 2 };
-const YOUNG_AGES = new Set(["u7", "u9"]);
+const YOUNG_AGES = new Set(["u8"]);
 
 function hasEquipment(drill, s) {
   return drill.needs.every(need => {
